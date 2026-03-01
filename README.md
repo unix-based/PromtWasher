@@ -1,10 +1,14 @@
-# PromtWasher
+<h1 align="center">PromtWasher</h1>
 
-<video src="./demo/demo.mp4" controls width="100%"></video>
+<p align="center">
+  <img src="./demo/demo.gif" alt="PromtWasher demo 1" width="100%" />
+</p>
 
-<video src="./demo/demo2.mp4" controls width="100%"></video>
+<p align="center">
+  <img src="./demo/demo2.gif" alt="PromtWasher demo 2" width="100%" />
+</p>
 
-Browser extension that checks prompts for sensitive data before you send them 🔎
+<p align="center">Browser extension that checks prompts for sensitive data before you send them 🧹</p>
 
 ## What it does
 
