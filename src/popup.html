@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PromtWasher</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="top">
+        <div>
+          <p class="eyebrow">PromtWasher</p>
+          <h1>Review prompts before send</h1>
+        </div>
+        <span id="healthDot" class="health-dot" aria-label="health"></span>
+      </header>
+
+      <section class="card">
+        <label class="field">
+          <span>Ollama URL</span>
+          <input id="ollamaBaseUrl" type="text" placeholder="http://127.0.0.1:11434" />
+        </label>
+
+        <label class="field">
+          <span>Model</span>
+          <div class="row">
+            <select id="model"></select>
+            <button id="refreshModels" type="button" class="btn-secondary">Refresh</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Min chars</span>
+          <input id="minChars" type="number" min="1" max="200" />
+        </label>
+
+        <section class="hosts">
+          <div class="hosts-head">
+            <span>Scan on sites</span>
+          </div>
+          <label class="host-item"><input type="checkbox" data-host="chat.openai.com" /> <span>chat.openai.com</span></label>
+          <label class="host-item"><input type="checkbox" data-host="chatgpt.com" /> <span>chatgpt.com</span></label>
+          <label class="host-item"><input type="checkbox" data-host="claude.ai" /> <span>claude.ai</span></label>
+          <label class="host-item"><input type="checkbox" data-host="grok.com" /> <span>grok.com</span></label>
+          <label class="host-item"><input type="checkbox" data-host="gemini.google.com" /> <span>gemini.google.com</span></label>
+          <label class="host-item"><input type="checkbox" data-host="perplexity.ai" /> <span>perplexity.ai</span></label>
+          <label class="host-item"><input type="checkbox" data-host="copilot.microsoft.com" /> <span>copilot.microsoft.com</span></label>
+        </section>
+
+        <div class="actions">
+          <button id="save" type="button" class="btn-primary">Save</button>
+        </div>
+      </section>
+
+      <section id="statusPanel" class="status-panel" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <p id="status" class="status-text"></p>
+        <span class="status-bar" aria-hidden="true">
+          <span class="status-bar-fill"></span>
+        </span>
+      </section>
+    </main>
+
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>

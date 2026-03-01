@@ -1,0 +1,59 @@
+# PromtWasher
+
+<video src="./demo/demo.mp4" controls width="100%"></video>
+
+<video src="./demo/demo2.mp4" controls width="100%"></video>
+
+Browser extension that checks prompts for sensitive data before you send them 🔎
+
+## What it does
+
+- Watches prompt boxes on supported AI chat sites.
+- Sends text to your local Ollama model.
+- Shows a warning when risky text is found.
+- Lets you pick Ollama URL and model in the popup.
+
+## Supported platforms
+
+- `chatgpt.com`
+- `chat.openai.com`
+- `claude.ai`
+- `grok.com`
+- `gemini.google.com`
+- `perplexity.ai`
+- `copilot.microsoft.com`
+
+## Browser support
+
+- Chrome (Manifest V3)
+- Firefox (Manifest V3, Firefox `121+`)
+
+## Quick setup
+
+1. Start Ollama with open CORS (⚠️important⚠️):
+
+   ```bash
+   OLLAMA_ORIGINS="*" ollama serve
+   ```
+
+   `OLLAMA_ORIGINS="*"` is the key trick here. Without it, browser pages may be blocked by CORS and the extension will not get analysis results.
+
+2. Pull a model (example: `ollama pull llama3.2:3b`).
+
+## Install in Chrome
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and select this folder.
+4. Open the extension popup, choose URL/model, and save. ✅
+
+## Install in Firefox
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on...**
+3. Select this project's `manifest.json`.
+4. Open the extension popup, choose URL/model, and save. ✅
+
+Notes:
+- Temporary add-ons are removed when Firefox restarts.
+- This repo already includes Firefox manifest metadata (`browser_specific_settings.gecko`).
