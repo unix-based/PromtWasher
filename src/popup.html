@@ -9,14 +9,23 @@
   <body>
     <main class="wrap">
       <header class="top">
-        <div>
+        <div class="top-copy">
           <p class="eyebrow">PromtWasher</p>
-          <h1>Review prompts before send</h1>
         </div>
         <span id="healthDot" class="health-dot" aria-label="health"></span>
       </header>
 
-      <section class="card">
+      <section class="card protection-card">
+        <button id="protectionToggle" type="button" class="protection-toggle" aria-pressed="true">
+          <span class="protection-copy">
+            <strong id="protectionTitle">Protection is ON</strong>
+            <small id="protectionSubtitle">Prompt checks are active before send</small>
+          </span>
+          <span id="protectionPill" class="protection-pill">ON</span>
+        </button>
+      </section>
+
+      <section class="card controls-card">
         <label class="field">
           <span>Ollama URL</span>
           <input id="ollamaBaseUrl" type="text" placeholder="http://127.0.0.1:11434" />
@@ -51,6 +60,18 @@
         <div class="actions">
           <button id="save" type="button" class="btn-primary">Save</button>
         </div>
+      </section>
+
+      <section class="card diagnostics">
+        <p class="section-title">Health check</p>
+        <div class="diag-list">
+          <p id="diagProtection" class="diag-item">Protection: unknown</p>
+          <p id="diagConnection" class="diag-item">Connection: unknown</p>
+          <p id="diagModel" class="diag-item">Model: unknown</p>
+        </div>
+        <p id="corsHint" class="hint hidden">
+          CORS issue detected. Ensure Ollama runs with <code>OLLAMA_ORIGINS="*"</code>.
+        </p>
       </section>
 
       <section id="statusPanel" class="status-panel" aria-live="polite">

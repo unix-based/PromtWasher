@@ -1,6 +1,7 @@
 const EXT = globalThis.browser ?? globalThis.chrome;
 
 const DEFAULT_SETTINGS = {
+  extensionEnabled: true,
   ollamaBaseUrl: "http://127.0.0.1:11434",
   model: "",
   minChars: 6,
@@ -44,6 +45,26 @@ function normalizeBaseUrl(url) {
   const raw = String(url || "").trim();
   if (!raw) return "http://127.0.0.1:11434";
   if (!/^https?:\/\//i.test(raw)) return `http://${raw}`;
+  return raw;
+}
+
+function describeConnectionError(error, baseUrl) {
+  const raw = error instanceof Error ? error.message : String(error || "Unknown error");
+  const lower = raw.toLowerCase();
+  const isNetworkLike =
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("network error") ||
+    lower.includes("cors") ||
+    lower.includes("load failed") ||
+    lower.includes("fetch");
+
+  if (isNetworkLike) {
+    return (
+      `Cannot reach Ollama at ${baseUrl}. Possible CORS/network issue. ` +
+      `Start Ollama with: OLLAMA_ORIGINS="*" ollama serve`
+    );
+  }
   return raw;
 }
 
@@ -151,7 +172,7 @@ async function listOllamaModels(baseUrl) {
       const models = (json.models || []).map((m) => m.name).filter(Boolean);
       return { models, resolvedBaseUrl: candidate };
     } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
+      lastError = describeConnectionError(error, candidate);
     }
   }
 
@@ -186,22 +207,27 @@ async function analyzeWithOllama({ prompt, settings }) {
   ].join("\n");
 
   const baseUrl = trimSlash(normalizeBaseUrl(settings.ollamaBaseUrl));
-  const response = await withTimeout(
-    ANALYZE_TIMEOUT_MS,
-    fetch(`${baseUrl}/api/generate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: settings.model,
-        prompt: `${system}\n\n${user}`,
-        stream: false,
-        format: "json",
-        options: {
-          temperature: 0
-        }
+  let response;
+  try {
+    response = await withTimeout(
+      ANALYZE_TIMEOUT_MS,
+      fetch(`${baseUrl}/api/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: settings.model,
+          prompt: `${system}\n\n${user}`,
+          stream: false,
+          format: "json",
+          options: {
+            temperature: 0
+          }
+        })
       })
-    })
-  );
+    );
+  } catch (error) {
+    throw new Error(describeConnectionError(error, baseUrl));
+  }
 
   if (!response.ok) {
     const body = await response.text();
@@ -248,22 +274,27 @@ async function redactWithOllama({ prompt, settings }) {
   ].join("\n");
 
   const baseUrl = trimSlash(normalizeBaseUrl(settings.ollamaBaseUrl));
-  const response = await withTimeout(
-    ANALYZE_TIMEOUT_MS,
-    fetch(`${baseUrl}/api/generate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: settings.model,
-        prompt: `${system}\n\n${user}`,
-        stream: false,
-        format: "json",
-        options: {
-          temperature: 0
-        }
+  let response;
+  try {
+    response = await withTimeout(
+      ANALYZE_TIMEOUT_MS,
+      fetch(`${baseUrl}/api/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: settings.model,
+          prompt: `${system}\n\n${user}`,
+          stream: false,
+          format: "json",
+          options: {
+            temperature: 0
+          }
+        })
       })
-    })
-  );
+    );
+  } catch (error) {
+    throw new Error(describeConnectionError(error, baseUrl));
+  }
 
   if (!response.ok) {
     const body = await response.text();
@@ -283,21 +314,26 @@ async function redactWithOllama({ prompt, settings }) {
 async function testModelWithOllama({ model, baseUrl }) {
   const normalizedBaseUrl = trimSlash(normalizeBaseUrl(baseUrl));
   const startedAt = Date.now();
-  const response = await withTimeout(
-    MODEL_TEST_TIMEOUT_MS,
-    fetch(`${normalizedBaseUrl}/api/generate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        prompt: "Reply with exactly: OK",
-        stream: false,
-        options: {
-          temperature: 0
-        }
+  let response;
+  try {
+    response = await withTimeout(
+      MODEL_TEST_TIMEOUT_MS,
+      fetch(`${normalizedBaseUrl}/api/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          prompt: "Reply with exactly: OK",
+          stream: false,
+          options: {
+            temperature: 0
+          }
+        })
       })
-    })
-  );
+    );
+  } catch (error) {
+    throw new Error(describeConnectionError(error, normalizedBaseUrl));
+  }
 
   if (!response.ok) {
     const body = await response.text();
@@ -352,6 +388,10 @@ EXT.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
     if (message?.type === "ANALYZE_PROMPT") {
       const settings = await getSettings();
+      if (!settings.extensionEnabled) {
+        sendResponse({ ok: true, skipped: true, reason: "extension_disabled" });
+        return;
+      }
       const host = message.host;
       if (!settings.enabledHosts[host]) {
         sendResponse({ ok: true, skipped: true, reason: "disabled_host" });
@@ -375,6 +415,10 @@ EXT.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
     if (message?.type === "REDACT_PROMPT") {
       const settings = await getSettings();
+      if (!settings.extensionEnabled) {
+        sendResponse({ ok: false, error: "Protection is disabled in extension popup." });
+        return;
+      }
       const host = message.host;
       if (!settings.enabledHosts[host]) {
         sendResponse({ ok: false, error: "Host is disabled." });

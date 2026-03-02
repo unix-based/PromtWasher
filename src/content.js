@@ -176,6 +176,11 @@ function approveUiBypass() {
   STATE.uiApprovedBypassRemaining = UI_APPROVED_BYPASS_MAX_REQUESTS;
 }
 
+function approveUiBypassOnce() {
+  STATE.uiApprovedBypassUntil = Date.now() + UI_APPROVED_BYPASS_WINDOW_MS;
+  STATE.uiApprovedBypassRemaining = 1;
+}
+
 function consumeUiBypassOnce() {
   STATE.uiApprovedBypassRemaining = Math.max(0, STATE.uiApprovedBypassRemaining - 1);
   if (STATE.uiApprovedBypassRemaining === 0) STATE.uiApprovedBypassUntil = 0;
@@ -372,7 +377,7 @@ function highlightSensitiveInInput(el, findings) {
   }
 }
 
-function renderSensitiveWarning(el, findings, redactedPrompt) {
+function renderSensitiveWarning(el, findings, redactedPrompt, sendButton = null) {
   const panel = ensurePanel();
   if (!panel) return;
   const note = "Sensitive data detected";
@@ -381,6 +386,7 @@ function renderSensitiveWarning(el, findings, redactedPrompt) {
     <div class="ppg-warning-row">
       <span class="ppg-warning-text">${escapeHtml(note)}</span>
       <div class="ppg-warning-actions">
+        <button type="button" class="ppg-btn ppg-btn-tiny" data-ppg-action="send-once">Send once</button>
         <button type="button" class="ppg-btn ppg-btn-primary ppg-btn-tiny" data-ppg-action="replace">Replace</button>
       </div>
     </div>
@@ -392,11 +398,11 @@ function renderSensitiveWarning(el, findings, redactedPrompt) {
   const runRedaction = async (button) => {
     if (!(button instanceof HTMLButtonElement)) return;
     const originalLabel = button.textContent || "Replace";
-    const siblingButtons = panel.querySelectorAll("[data-ppg-action='replace']");
+    const actionButtons = panel.querySelectorAll("[data-ppg-action]");
     panel.classList.add("ppg-replacing");
     button.classList.add("ppg-btn-loading");
     button.disabled = true;
-    siblingButtons.forEach((node) => {
+    actionButtons.forEach((node) => {
       if (node !== button && node instanceof HTMLButtonElement) node.disabled = true;
     });
     button.textContent = "Replacing...";
@@ -420,7 +426,7 @@ function renderSensitiveWarning(el, findings, redactedPrompt) {
       button.textContent = originalLabel;
       button.classList.remove("ppg-btn-loading");
       panel.classList.remove("ppg-replacing");
-      siblingButtons.forEach((node) => {
+      actionButtons.forEach((node) => {
         if (node instanceof HTMLButtonElement) node.disabled = false;
       });
     } finally {
@@ -433,6 +439,16 @@ function renderSensitiveWarning(el, findings, redactedPrompt) {
     await runRedaction(button);
   });
 
+  panel.querySelector("[data-ppg-action='send-once']")?.addEventListener("click", () => {
+    const currentText = readText(el).trim();
+    if (currentText) {
+      STATE.lastSafeText = currentText;
+    }
+    approveUiBypassOnce();
+    clearSensitiveHighlight();
+    el.classList.remove("ppg-sensitive-input");
+    performNativeSend(el, sendButton || findSendButtonForInput(el));
+  });
 }
 
 function renderInfoPopup(el, title, message) {
@@ -557,7 +573,11 @@ async function runSendGuard(inputEl, sendButton) {
       renderInfoPopup(inputEl, MODEL_REQUIRED_TITLE, MODEL_REQUIRED_MESSAGE);
       return;
     }
-    if (response.reason === "too_short" || response.reason === "disabled_host") {
+    if (
+      response.reason === "too_short" ||
+      response.reason === "disabled_host" ||
+      response.reason === "extension_disabled"
+    ) {
       STATE.lastSafeText = text;
       performNativeSend(inputEl, sendButton);
     }
@@ -579,7 +599,7 @@ async function runSendGuard(inputEl, sendButton) {
       return;
     }
     if (findings.length) highlightSensitiveInInput(inputEl, findings);
-    renderSensitiveWarning(inputEl, findings, result.redactedPrompt);
+    renderSensitiveWarning(inputEl, findings, result.redactedPrompt, sendButton);
     inputEl.classList.add("ppg-sensitive-input");
     return;
   }
@@ -610,6 +630,7 @@ async function analyzeText(text) {
     if (response?.skipped) {
       addDebugLine(`network-check skipped: ${response.reason}`);
       if (response.reason === "no_model_selected") return { allow: false, reason: "no_model_selected" };
+      if (response.reason === "extension_disabled") return { allow: true, reason: "extension_disabled" };
       return { allow: true, reason: response.reason || "skipped" };
     }
     const result = response.result || { hasSensitive: false, findings: [], redactedPrompt: "" };
