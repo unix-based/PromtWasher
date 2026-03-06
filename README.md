@@ -1,5 +1,11 @@
 <h1 align="center">PromtWasher</h1>
 
+<div align="center">
+  <a href="https://www.ntu.edu.sg" target="_blank">
+    <img alt="NTU Deep Week Hackathon — built in 24h" src="https://img.shields.io/badge/%F0%9F%8F%86%20NTU%20Deep%20Week%20Hackathon-built%20in%2024h%20%E2%8F%B1%EF%B8%8F-7c3aed?style=for-the-badge&labelColor=0ea5e9" />
+  </a>
+</div>
+
 <p align="center">
   <img src="./demo/demo.gif" alt="PromtWasher demo 1" width="100%" />
 </p>
@@ -61,3 +67,7 @@
 Notes:
 - Temporary add-ons are removed when Firefox restarts.
 - This repo already includes Firefox manifest metadata (`browser_specific_settings.gecko`).
+
+</div>
+
+<sub>Made with ❤️ for NTU Deep Week hackathon</sub>
